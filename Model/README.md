@@ -76,6 +76,34 @@ Expected CSV columns:
 - CUDA-compatible GPU (optional, for faster inference)
 - OpenRouter API key (for AI features)
 
-## License
+## Deployment on Render
 
-This project is for educational and research purposes.
+### 1. Prepare for Deployment
+
+1. **Set Environment Variable**: In Render dashboard, add environment variable:
+   - Name: `OPENROUTER_API_KEY`
+   - Value: Your OpenRouter API key (starts with `sk-or-v1-`)
+
+2. **Update requirements.txt**: Ensure all dependencies are listed (see current file)
+
+### 2. Deploy on Render
+
+1. Connect your GitHub repository to Render
+2. Create a new Web Service
+3. Configure build settings:
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `streamlit run ceo_sentiment_dashboard.py --server.port $PORT --server.headless true --server.runOnSave false`
+4. Add environment variable `OPENROUTER_API_KEY`
+5. Deploy!
+
+### 3. Post-Deployment
+
+- The app will automatically use the API key from environment variables
+- No manual API key entry needed for users
+- All features work the same as local development
+
+## Local Development vs Production
+
+- **Local**: API key entered manually in sidebar
+- **Production**: API key loaded from `OPENROUTER_API_KEY` environment variable
+- **Fallback**: If no environment variable, shows input field for manual entry

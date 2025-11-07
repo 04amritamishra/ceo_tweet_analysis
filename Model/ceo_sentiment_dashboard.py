@@ -251,9 +251,21 @@ def main():
 
     # AI Analysis Settings
     st.sidebar.header("🤖 AI Analysis")
-    openrouter_api_key = st.sidebar.text_input("OpenRouter API Key", type="password",
-                                             placeholder="sk-or-v1-...",
-                                             value="")  # No default key, user must provide
+
+    # Check for environment variable first (for production deployment)
+    env_api_key = os.getenv('OPENROUTER_API_KEY')
+
+    if env_api_key:
+        st.sidebar.info("✅ API key loaded from environment variable")
+        openrouter_api_key = env_api_key
+        api_key_source = "environment"
+    else:
+        st.sidebar.warning("⚠️ No API key found in environment. Please enter it below for local development.")
+        openrouter_api_key = st.sidebar.text_input("OpenRouter API Key", type="password",
+                                                 placeholder="sk-or-v1-...",
+                                                 value="")  # No default key, user must provide
+        api_key_source = "manual"
+
     enable_ai_analysis = st.sidebar.checkbox("Enable DeepSeek AI Analysis", value=True)  # Default enabled
     num_ai_posts = st.sidebar.slider("Number of posts for AI analysis", 1, 20, 5)
 
@@ -264,9 +276,14 @@ def main():
                 api_key=openrouter_api_key,
             )
             st.session_state.ai_client = client
-            st.sidebar.success("✅ AI client initialized")
+            if api_key_source == "environment":
+                st.sidebar.success("✅ AI client initialized (from environment)")
+            else:
+                st.sidebar.success("✅ AI client initialized")
         except Exception as e:
             st.sidebar.error(f"❌ AI client error: {str(e)}")
+    else:
+        st.sidebar.info("💡 Enter your OpenRouter API key to enable AI analysis")
 
     # Single Post Analysis Section
     st.sidebar.header("📝 Single Post Analysis")
