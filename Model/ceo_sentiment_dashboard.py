@@ -10,6 +10,28 @@ from openai import OpenAI
 import os
 import time
 
+# GPU Detection and Setup
+def setup_gpu():
+    """Setup GPU for faster inference"""
+    if torch.cuda.is_available():
+        device_count = torch.cuda.device_count()
+        device_name = torch.cuda.get_device_name(0)
+        # Clear any existing GPU cache
+        torch.cuda.empty_cache()
+        st.sidebar.info(f"🎮 GPU Available: {device_name} ({device_count} device(s))")
+        return 0  # Use GPU device 0
+    else:
+        st.sidebar.warning("⚠️ No GPU detected. Using CPU (slower inference)")
+        return -1  # Use CPU
+
+# Initialize GPU device
+GPU_DEVICE = setup_gpu()
+
+# Suppress warnings
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning, module="transformers")
+warnings.filterwarnings("ignore", category=RuntimeWarning, module="seaborn")
+
 # Set page config
 st.set_page_config(
     page_title="CEO Sentiment Analysis Dashboard",
@@ -83,8 +105,8 @@ def predict_emotion_batch(texts, batch_size=32):
     """Batch emotion prediction"""
     emotion_pipe = pipeline("text-classification",
                           model="SamLowe/roberta-base-go_emotions",
-                          return_all_scores=True,
-                          device=0 if torch.cuda.is_available() else -1)
+                          top_k=None,  # Updated from deprecated return_all_scores
+                          device=GPU_DEVICE)
 
     labels = []
     scores = []
@@ -101,7 +123,7 @@ def predict_tone_batch(texts, batch_size=16):
     """Batch tone prediction using zero-shot"""
     zs_pipe = pipeline("zero-shot-classification",
                       model="facebook/bart-large-mnli",
-                      device=0 if torch.cuda.is_available() else -1)
+                      device=GPU_DEVICE)
 
     candidate_tones = ['confident', 'cautious', 'defensive', 'visionary', 'optimistic', 'pessimistic']
     labels = []
@@ -253,7 +275,8 @@ def main():
     st.sidebar.header("🤖 AI Analysis")
 
     # Check for environment variable first (for production deployment)
-    env_api_key = os.getenv('OPENROUTER_API_KEY')
+    env_api_key = os.getenv(''
+    '')
 
     if env_api_key:
         st.sidebar.info("✅ API key loaded from environment variable")
@@ -300,7 +323,7 @@ def main():
             # Run technical analysis on single post
             sent_pipe = pipeline("text-classification",
                                model="yiyanghkust/finbert-tone",
-                               device=0 if torch.cuda.is_available() else -1)
+                               device=GPU_DEVICE)
 
             sent_result = sent_pipe([single_post_text])[0]
             sentiment = sent_result['label'].lower()
@@ -384,7 +407,7 @@ def main():
 
     # Data preview
     with st.expander("🔍 Data Preview", expanded=False):
-        st.dataframe(df.head(10), use_container_width=True)
+        st.dataframe(df.head(10), width='stretch')
 
     # Selected Posts Overview
     if selected_posts_indices:
@@ -426,7 +449,7 @@ def main():
                 st.info("Running sentiment analysis...")
                 sent_pipe = pipeline("text-classification",
                                    model="yiyanghkust/finbert-tone",
-                                   device=0 if torch.cuda.is_available() else -1)
+                                   device=GPU_DEVICE)
 
                 texts = selected_df['Cleaned_Text'].fillna("").astype(str).apply(lambda x: safe_text(x)).tolist()
                 sent_results = sent_pipe(texts)
